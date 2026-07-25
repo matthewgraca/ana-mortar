@@ -103,32 +103,36 @@ function levenshtein(a, b) {
 
 function filterMaps() {
   const query = document.getElementById('search').value.toLowerCase().trim();
-  const rows = document.querySelectorAll('.map-row');
+  const mapList = document.getElementById('map-list');
+  const rows = Array.from(mapList.querySelectorAll('.map-row'));
 
   if (!query) {
-    // No search: show only maps with nades
+    // No search: show only maps with nades, restore alphabetical order
+    rows.sort((a, b) => a.dataset.name.localeCompare(b.dataset.name));
     rows.forEach((row) => {
       const hasNades = row.dataset.hasNades === 'true';
       row.style.display = hasNades ? '' : 'none';
+      mapList.appendChild(row);
     });
     return;
   }
 
-  rows.forEach((row) => {
+  // Score each row by Levenshtein distance to the query
+  const scored = rows.map((row) => {
     const name = row.dataset.name.toLowerCase();
-    let matches = false;
+    const distance = levenshtein(query, name.slice(0, query.length));
+    const threshold = Math.max(1, Math.floor(query.length * 0.4));
+    const matches = name.includes(query) || distance <= threshold;
+    return { row, distance, matches };
+  });
 
-    // Use substring matching first; fall back to Levenshtein for fuzzy
-    if (name.includes(query)) {
-      matches = true;
-    } else {
-      // Compare Levenshtein distance relative to query length
-      const distance = levenshtein(query, name.slice(0, query.length));
-      const threshold = Math.max(1, Math.floor(query.length * 0.4));
-      matches = distance <= threshold;
-    }
+  // Sort by distance (best matches first)
+  scored.sort((a, b) => a.distance - b.distance);
 
+  // Reorder DOM and show/hide
+  scored.forEach(({ row, matches }) => {
     row.style.display = matches ? '' : 'none';
+    mapList.appendChild(row);
   });
 }
 
