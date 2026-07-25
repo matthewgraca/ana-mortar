@@ -45,6 +45,7 @@ const landSrc = resolveImage(map.slug, 'land.webp');
           alt={`${map.name} - Stand position`}
           width="640"
           height="360"
+          class="expandable"
         />
         {map.standDescription && (
           <div class="badge desc-badge">{map.standDescription}</div>
@@ -57,6 +58,7 @@ const landSrc = resolveImage(map.slug, 'land.webp');
           alt={`${map.name} - Throw position`}
           width="640"
           height="360"
+          class="expandable"
         />
         {map.throwDescription && (
           <div class="badge desc-badge">{map.throwDescription}</div>
@@ -69,11 +71,18 @@ const landSrc = resolveImage(map.slug, 'land.webp');
           alt={`${map.name} - Land position`}
           width="640"
           height="360"
+          class="expandable"
         />
         {map.landDescription && (
           <div class="badge desc-badge">{map.landDescription}</div>
         )}
       </section>
+    </div>
+
+    <!-- Lightbox modal -->
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Expanded image">
+      <button class="lightbox-close" aria-label="Close expanded image">&times;</button>
+      <img class="lightbox-img" src="" alt="" />
     </div>
   </main>
 </Layout>
@@ -169,4 +178,102 @@ const landSrc = resolveImage(map.slug, 'land.webp');
   .image-block .desc-badge ~ img {
     border-radius: 0;
   }
+
+  /* Expandable images */
+  .expandable {
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+
+  .expandable:hover {
+    opacity: 0.85;
+  }
+
+  /* Lightbox modal */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.9);
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .lightbox.active {
+    display: flex;
+  }
+
+  .lightbox-img {
+    max-width: 95vw;
+    max-height: 90vh;
+    object-fit: contain;
+    border-radius: 4px;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+  }
+
+  .lightbox-close {
+    position: absolute;
+    top: 1rem;
+    right: 1.5rem;
+    background: none;
+    border: none;
+    color: var(--color-text);
+    font-size: 2.5rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    transition: background 0.15s ease;
+  }
+
+  .lightbox-close:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
 </style>
+
+<script>
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = lightbox?.querySelector('.lightbox-img') as HTMLImageElement | null;
+  const closeBtn = lightbox?.querySelector('.lightbox-close');
+
+  function openLightbox(src: string, alt: string) {
+    if (!lightbox || !lightboxImg) return;
+    lightboxImg.src = src;
+    lightboxImg.alt = alt;
+    lightbox.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  // Click on expandable images to open
+  document.querySelectorAll('.expandable').forEach((img) => {
+    img.addEventListener('click', () => {
+      const target = img as HTMLImageElement;
+      openLightbox(target.src, target.alt);
+    });
+  });
+
+  // Close on X button click
+  closeBtn?.addEventListener('click', closeLightbox);
+
+  // Close on backdrop click (not on the image itself)
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) {
+      closeLightbox();
+    }
+  });
+
+  // Close on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeLightbox();
+    }
+  });
+</script>
