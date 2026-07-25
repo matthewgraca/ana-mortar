@@ -19,6 +19,7 @@ function resolveThumbnail(slug) {
 const maps = mapsData.maps.map((m) => ({
   ...m,
   thumbnailSrc: resolveThumbnail(m.slug),
+  hasNades: m.defense.length > 0 || m.attack.length > 0,
 }));
 ---
 
@@ -37,21 +38,43 @@ const maps = mapsData.maps.map((m) => ({
     />
     <div id="map-list" role="list">
       {maps.map((map) => (
-        <a
-          href={`${base}/${map.slug}/`}
-          class="map-row"
-          data-name={map.name}
-          role="listitem"
-        >
-          <img
-            src={map.thumbnailSrc}
-            alt={map.name}
-            loading="lazy"
-            width="120"
-            height="68"
-          />
-          <span class="map-name">{map.name}</span>
-        </a>
+        map.hasNades ? (
+          <a
+            href={`${base}/${map.slug}/`}
+            class="map-row"
+            data-name={map.name}
+            data-has-nades="true"
+            role="listitem"
+          >
+            <img
+              src={map.thumbnailSrc}
+              alt={map.name}
+              loading="lazy"
+              width="120"
+              height="68"
+            />
+            <span class="map-name">{map.name}</span>
+          </a>
+        ) : (
+          <div
+            class="map-row disabled"
+            data-name={map.name}
+            data-has-nades="false"
+            role="listitem"
+          >
+            <img
+              src={map.thumbnailSrc}
+              alt={map.name}
+              loading="lazy"
+              width="120"
+              height="68"
+            />
+            <span class="map-info">
+              <span class="map-name">{map.name}</span>
+              <span class="no-nades">No nades available</span>
+            </span>
+          </div>
+        )
       ))}
     </div>
   </main>
@@ -83,23 +106,38 @@ function filterMaps() {
   const rows = document.querySelectorAll('.map-row');
 
   if (!query) {
-    rows.forEach((row) => (row.style.display = ''));
+    // No search: show only maps with nades
+    rows.forEach((row) => {
+      const hasNades = row.dataset.hasNades === 'true';
+      row.style.display = hasNades ? '' : 'none';
+    });
     return;
   }
 
   rows.forEach((row) => {
     const name = row.dataset.name.toLowerCase();
+    let matches = false;
+
     // Use substring matching first; fall back to Levenshtein for fuzzy
     if (name.includes(query)) {
-      row.style.display = '';
+      matches = true;
     } else {
       // Compare Levenshtein distance relative to query length
       const distance = levenshtein(query, name.slice(0, query.length));
       const threshold = Math.max(1, Math.floor(query.length * 0.4));
-      row.style.display = distance <= threshold ? '' : 'none';
+      matches = distance <= threshold;
     }
+
+    row.style.display = matches ? '' : 'none';
   });
 }
+
+// Initial state: hide maps with no nades
+document.querySelectorAll('.map-row').forEach((row) => {
+  if (row.dataset.hasNades === 'false') {
+    row.style.display = 'none';
+  }
+});
 
 document.getElementById('search').addEventListener('input', filterMaps);
 </script>
@@ -165,9 +203,30 @@ document.getElementById('search').addEventListener('input', filterMaps);
     transition: box-shadow 0.2s, border-color 0.2s;
   }
 
-  .map-row:hover {
+  .map-row:hover:not(.disabled) {
     border-color: var(--color-primary);
     box-shadow: 0 2px 8px rgba(43, 120, 205, 0.25);
+  }
+
+  .map-row.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .map-row.disabled img {
+    filter: grayscale(0.8);
+  }
+
+  .map-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .no-nades {
+    font-size: 0.8rem;
+    color: var(--color-secondary);
+    font-style: italic;
   }
 
   .map-row img {
