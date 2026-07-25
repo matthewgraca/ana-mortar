@@ -1,8 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import mapsData from '../data/maps.json';
-import fs from 'node:fs';
-import path from 'node:path';
 
 export function getStaticPaths() {
   return mapsData.maps.map((map) => ({
@@ -14,75 +12,36 @@ export function getStaticPaths() {
 const { map } = Astro.props;
 const base = import.meta.env.BASE_URL;
 
-const publicDir = path.resolve('./public');
-const placeholder = `${base}/images/icons/placeholder.png`;
-const standIcon = `${base}/images/icons/stand_icon.webp`;
-const throwIcon = `${base}/images/icons/throw_icon.webp`;
-const landIcon = `${base}/images/icons/land_icon.webp`;
+const hasDefense = map.defense.length > 0;
+const hasAttack = map.attack.length > 0;
 
-function resolveImage(slug, filename) {
-  const filePath = path.join(publicDir, 'images', 'maps', slug, filename);
-  if (fs.existsSync(filePath)) {
-    return `${base}/images/maps/${slug}/${filename}`;
-  }
-  return placeholder;
-}
-
-const standSrc = resolveImage(map.slug, 'stand.webp');
-const throwSrc = resolveImage(map.slug, 'throw.webp');
-const landSrc = resolveImage(map.slug, 'land.webp');
+const defenseIcon = `${base}/images/icons/defense.webp`;
+const offenseIcon = `${base}/images/icons/offense.webp`;
 ---
 
 <Layout title={`${map.name} - Ana Set Nades`}>
   <main>
-    <a href={`${base}/`} class="back-link">&larr; Back</a>
+    <a href={`${base}/`} class="back-link">&larr; Back to maps</a>
     <h1>{map.name}</h1>
-    <div class="images">
-      <section class="image-block">
-        <div class="badge label-badge"><img src={standIcon} alt="" class="badge-icon" width="20" height="20" /> Stand</div>
-        <img
-          src={standSrc}
-          alt={`${map.name} - Stand position`}
-          width="640"
-          height="360"
-          class="expandable"
-        />
-        {map.standDescription && (
-          <div class="badge desc-badge">{map.standDescription}</div>
-        )}
-      </section>
-      <section class="image-block">
-        <div class="badge label-badge"><img src={throwIcon} alt="" class="badge-icon" width="20" height="20" /> Throw @ {map.time}</div>
-        <img
-          src={throwSrc}
-          alt={`${map.name} - Throw position`}
-          width="640"
-          height="360"
-          class="expandable"
-        />
-        {map.throwDescription && (
-          <div class="badge desc-badge">{map.throwDescription}</div>
-        )}
-      </section>
-      <section class="image-block">
-        <div class="badge label-badge"><img src={landIcon} alt="" class="badge-icon" width="20" height="20" /> Land</div>
-        <img
-          src={landSrc}
-          alt={`${map.name} - Land position`}
-          width="640"
-          height="360"
-          class="expandable"
-        />
-        {map.landDescription && (
-          <div class="badge desc-badge">{map.landDescription}</div>
-        )}
-      </section>
-    </div>
-
-    <!-- Lightbox modal -->
-    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Expanded image">
-      <button class="lightbox-close" aria-label="Close expanded image">&times;</button>
-      <img class="lightbox-img" src="" alt="" />
+    <div class="side-grid">
+      <a
+        href={`${base}/${map.slug}/attack/`}
+        class:list={["side-card", "attack", { disabled: !hasAttack }]}
+        aria-disabled={!hasAttack}
+      >
+        <img src={offenseIcon} alt="" class="side-icon" width="20" height="20" />
+        <span class="side-label">Attack</span>
+        <span class="side-count">{map.attack.length} set nade{map.attack.length !== 1 ? 's' : ''}</span>
+      </a>
+      <a
+        href={`${base}/${map.slug}/defense/`}
+        class:list={["side-card", "defense", { disabled: !hasDefense }]}
+        aria-disabled={!hasDefense}
+      >
+        <img src={defenseIcon} alt="" class="side-icon" width="20" height="20" />
+        <span class="side-label">Defense</span>
+        <span class="side-count">{map.defense.length} set nade{map.defense.length !== 1 ? 's' : ''}</span>
+      </a>
     </div>
   </main>
 </Layout>
@@ -90,7 +49,7 @@ const landSrc = resolveImage(map.slug, 'land.webp');
 <style>
   main {
     width: 100%;
-    max-width: 700px;
+    max-width: 600px;
     padding: 2rem 1rem;
   }
 
@@ -108,172 +67,60 @@ const landSrc = resolveImage(map.slug, 'land.webp');
 
   h1 {
     font-size: clamp(1.5rem, 4vw, 2.5rem);
-    margin-bottom: 0.5rem;
+    margin-bottom: 1.5rem;
     color: var(--color-primary);
   }
 
-  .images {
-    display: flex;
-    flex-direction: column;
+  .side-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 1.5rem;
   }
 
-  .image-block {
+  .side-card {
     display: flex;
     flex-direction: column;
-    gap: 0;
-  }
-
-  .image-block img:not(.badge-icon) {
-    width: 100%;
-    height: auto;
-    border-left: 2px solid var(--color-accent);
-    border-right: 2px solid var(--color-accent);
-  }
-
-  .badge {
-    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.75rem 1rem;
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--color-text);
-    background: rgba(240, 212, 66, 0.15);
+    gap: 0.75rem;
+    padding: 2rem 1.5rem;
+    background: var(--color-surface);
     border: 2px solid var(--color-accent);
-  }
-
-  .badge-icon {
-    width: 1.2em;
-    height: 1.2em;
-    object-fit: contain;
-    vertical-align: middle;
-  }
-
-  .label-badge {
-    border-radius: 8px 8px 0 0;
-    border-bottom: none;
-  }
-
-  .desc-badge {
-    border-radius: 0 0 8px 8px;
-    border-top: none;
-    font-weight: 400;
-    font-size: 0.95rem;
-  }
-
-  .image-block img:not(.badge-icon):last-of-type {
-    border-radius: 0;
-  }
-
-  /* When there's no desc-badge, round the image bottom */
-  .image-block img:not(.badge-icon):last-child {
-    border-bottom: 2px solid var(--color-accent);
-    border-radius: 0 0 8px 8px;
-  }
-
-  /* When desc-badge follows, image gets no bottom radius */
-  .image-block .desc-badge ~ img {
-    border-radius: 0;
-  }
-
-  /* Expandable images */
-  .expandable {
-    cursor: zoom-in;
-    transition: opacity 0.15s ease;
-  }
-
-  .expandable:hover {
-    opacity: 0.85;
-  }
-
-  /* Lightbox modal */
-  .lightbox {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    background: rgba(0, 0, 0, 0.9);
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-  }
-
-  .lightbox.active {
-    display: flex;
-  }
-
-  .lightbox-img {
-    max-width: 95vw;
-    max-height: 90vh;
-    object-fit: contain;
-    border-radius: 4px;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-  }
-
-  .lightbox-close {
-    position: absolute;
-    top: 1rem;
-    right: 1.5rem;
-    background: none;
-    border: none;
+    border-radius: 12px;
+    text-decoration: none;
     color: var(--color-text);
-    font-size: 2.5rem;
-    cursor: pointer;
-    line-height: 1;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    transition: background 0.15s ease;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
   }
 
-  .lightbox-close:hover {
-    background: rgba(255, 255, 255, 0.1);
+  .side-card:hover:not(.disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(240, 212, 66, 0.25);
+  }
+
+  .side-card.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+
+  .side-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: contain;
+  }
+
+  .side-label {
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .side-count {
+    font-size: 0.85rem;
+    color: var(--color-secondary);
+  }
+
+  @media (max-width: 400px) {
+    .side-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
-
-<script>
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = lightbox?.querySelector('.lightbox-img') as HTMLImageElement | null;
-  const closeBtn = lightbox?.querySelector('.lightbox-close');
-
-  function openLightbox(src: string, alt: string) {
-    if (!lightbox || !lightboxImg) return;
-    lightboxImg.src = src;
-    lightboxImg.alt = alt;
-    lightbox.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeLightbox() {
-    if (!lightbox) return;
-    lightbox.classList.remove('active');
-    document.body.style.overflow = '';
-  }
-
-  // Click on expandable images to open
-  document.querySelectorAll('.expandable').forEach((img) => {
-    img.addEventListener('click', () => {
-      const target = img as HTMLImageElement;
-      openLightbox(target.src, target.alt);
-    });
-  });
-
-  // Close on X button click
-  closeBtn?.addEventListener('click', closeLightbox);
-
-  // Close on backdrop click (not on the image itself)
-  lightbox?.addEventListener('click', (e) => {
-    if (e.target === lightbox) {
-      closeLightbox();
-    }
-  });
-
-  // Close on Escape key
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeLightbox();
-    }
-  });
-</script>

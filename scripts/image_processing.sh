@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # pass in a path to work the magic
-# e.g. ./cmd.sh public/images/maps/eichenwalde/
+# e.g. ./cmd.sh public/images/maps/eichenwalde/defense/first_to_spawn/
 # assumes you put all the pngs in there already
 FILE_PATH="$1"
 
