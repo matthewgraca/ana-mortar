@@ -61,6 +61,7 @@ const maps = mapsData.maps.map((m) => ({
             data-name={map.name}
             data-has-nades="false"
             role="listitem"
+            style="display: none"
           >
             <img
               src={map.thumbnailSrc}
@@ -135,13 +136,6 @@ function filterMaps() {
     mapList.appendChild(row);
   });
 }
-
-// Initial state: hide maps with no nades
-document.querySelectorAll('.map-row').forEach((row) => {
-  if (row.dataset.hasNades === 'false') {
-    row.style.display = 'none';
-  }
-});
 
 document.getElementById('search').addEventListener('input', filterMaps);
 </script>
